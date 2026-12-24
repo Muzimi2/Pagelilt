@@ -1,6 +1,6 @@
 # PageLilt 文档地图
 
-> 状态：现行 · 适用 3.4.0（versionCode 75）· 核对 commit 08d26be + 本次工作区
+> 状态：现行 · 适用 3.4.0（versionCode 75）· 核对 commit 85c0bb8
 
 按问题选择一处入口，避免把整套文档加载到上下文。
 
