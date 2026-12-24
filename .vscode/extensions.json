@@ -1,0 +1,9 @@
+{
+    "recommendations": [
+        "JetBrains.kotlin-server",
+        "vscjava.vscode-gradle",
+        "redhat.vscode-xml",
+        "adelphes.android-dev-ext"
+    ],
+    "unwantedRecommendations": []
+}

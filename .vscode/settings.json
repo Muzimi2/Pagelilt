@@ -1,0 +1,38 @@
+{
+    "java.jdt.ls.java.home": "D:\\Android\\jdk17",
+    "java.configuration.runtimes": [
+        {
+            "name": "JavaSE-17",
+            "path": "D:\\Android\\jdk17",
+            "default": true
+        }
+    ],
+    "xml.java.home": "D:\\Android\\jdk17",
+    "xml.problems.noGrammar": "ignore",
+    "files.exclude": {
+        "**/.gradle": true,
+        "**/.kotlin": true,
+        "**/.tools": true
+    },
+    "search.exclude": {
+        "**/build": true,
+        "**/.gradle": true,
+        "**/.kotlin": true,
+        "**/.tools": true,
+        "**/dist": true
+    },
+    "files.watcherExclude": {
+        "**/build/**": true,
+        "**/.gradle/**": true,
+        "**/.kotlin/**": true,
+        "**/.tools/**": true
+    },
+    "files.trimTrailingWhitespace": true,
+    "files.insertFinalNewline": true,
+    "[kotlin]": {
+        "editor.tabSize": 4
+    },
+    "[xml]": {
+        "editor.tabSize": 4
+    }
+}

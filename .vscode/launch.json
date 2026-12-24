@@ -1,0 +1,20 @@
+{
+    "version": "0.2.0",
+    "configurations": [
+        {
+            "type": "android",
+            "request": "launch",
+            "name": "Android: 构建并在设备上启动",
+            "appSrcRoot": "${workspaceFolder}/app/src/main",
+            "apkFile": "${workspaceFolder}/app/build/outputs/apk/debug/app-debug.apk",
+            "manifestFile": "${workspaceFolder}/app/src/main/AndroidManifest.xml",
+            "launchActivity": ".MainActivity",
+            "pmInstallArgs": [
+                "-r"
+            ],
+            "preLaunchTask": "gradle: assembleDebug",
+            "staleBuild": "warn",
+            "autoStartADB": true
+        }
+    ]
+}
