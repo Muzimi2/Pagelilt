@@ -22,6 +22,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyGridState
@@ -35,8 +37,6 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.ExtendedFloatingActionButton
-import androidx.compose.material3.FloatingActionButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -159,11 +159,6 @@ private fun ShelfContent(
                 )
             }
         },
-        floatingActionButton = {
-            if (books.isNotEmpty()) {
-                ShelfFab(onImport = onImport, enabled = !importing, language = language)
-            }
-        }
     ) { padding ->
         Column(
             modifier = Modifier
@@ -198,7 +193,9 @@ private fun ShelfContent(
                         books = books,
                         gridState = gridState,
                         onOpen = onOpen,
-                        onLongClick = onLongClick
+                        onLongClick = onLongClick,
+                        onImport = onImport,
+                        importEnabled = !importing
                     )
                 }
             }
@@ -211,10 +208,13 @@ private fun ShelfGrid(
     books: List<Book>,
     gridState: LazyGridState,
     onOpen: (Book, MorphOrigin?) -> Unit,
-    onLongClick: (Book) -> Unit
+    onLongClick: (Book) -> Unit,
+    onImport: () -> Unit,
+    importEnabled: Boolean
 ) {
     val tokens = BookVoiceDesign.tokens
     val chromeReserve = LocalFloatingChromeReserve.current
+    val language = LocalAppLanguage.current
 
     BoxWithConstraints(Modifier.fillMaxSize()) {
         // 手机固定两列；只有宽屏才让单元自己撑到 150dp 以上。
@@ -237,7 +237,12 @@ private fun ShelfGrid(
             verticalArrangement = Arrangement.spacedBy(tokens.gridGap)
         ) {
             item(span = { GridItemSpan(maxLineSpan) }) {
-                ShelfSectionHeader(count = books.size)
+                ShelfSectionHeader(
+                    count = books.size,
+                    onImport = onImport,
+                    importEnabled = importEnabled,
+                    language = language
+                )
             }
             items(books, key = { it.id }) { book ->
                 BookTile(
@@ -251,24 +256,63 @@ private fun ShelfGrid(
 }
 
 @Composable
-private fun ShelfSectionHeader(count: Int) {
-    val language = LocalAppLanguage.current
+private fun ShelfSectionHeader(
+    count: Int,
+    onImport: () -> Unit,
+    importEnabled: Boolean,
+    language: AppLanguage
+) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .padding(top = 4.dp, bottom = 4.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Text(
-            text = shelfSectionTitle(language),
-            style = MaterialTheme.typography.titleMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
+        Column(Modifier.weight(1f)) {
+            Text(
+                text = shelfSectionTitle(language),
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Text(
+                text = shelfBookCountLabel(count, language),
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+        Spacer(Modifier.width(12.dp))
+        ShelfImportButton(
+            onImport = onImport,
+            enabled = importEnabled,
+            language = language
         )
-        Spacer(Modifier.weight(1f))
+    }
+}
+
+@Composable
+private fun ShelfImportButton(
+    onImport: () -> Unit,
+    enabled: Boolean,
+    language: AppLanguage
+) {
+    val tokens = BookVoiceDesign.tokens
+    Button(
+        onClick = onImport,
+        enabled = enabled,
+        modifier = Modifier.heightIn(min = tokens.touchTargetMin),
+        shape = tokens.cardShape,
+        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 0.dp)
+    ) {
+        Icon(
+            Icons.Filled.Add,
+            contentDescription = null,
+            modifier = Modifier.size(18.dp)
+        )
+        Spacer(Modifier.width(8.dp))
         Text(
-            text = shelfBookCountLabel(count, language),
-            style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
+            text = shelfImportActionLabel(language),
+            maxLines = 1,
+            softWrap = false
         )
     }
 }
@@ -424,51 +468,43 @@ private fun EmptyShelf(onImport: () -> Unit, enabled: Boolean, language: AppLang
     }
 }
 
-@Composable
-private fun ShelfFab(onImport: () -> Unit, enabled: Boolean, language: AppLanguage) {
-    val tokens = BookVoiceDesign.tokens
-    ExtendedFloatingActionButton(
-        onClick = { if (enabled) onImport() },
-        icon = { Icon(Icons.Filled.Add, contentDescription = null) },
-        text = { Text(if (language == AppLanguage.En) "Import" else "导入") },
-        shape = tokens.cardShape,
-        containerColor = if (enabled) {
-            MaterialTheme.colorScheme.primary
-        } else {
-            MaterialTheme.colorScheme.surfaceContainerHighest
-        },
-        contentColor = if (enabled) {
-            MaterialTheme.colorScheme.onPrimary
-        } else {
-            MaterialTheme.colorScheme.onSurfaceVariant
-        },
-        elevation = FloatingActionButtonDefaults.elevation(
-            defaultElevation = 0.dp,
-            pressedElevation = 0.dp,
-            focusedElevation = 0.dp,
-            hoveredElevation = 0.dp
-        )
-    )
-}
-
 @Preview(showBackground = true, widthDp = 390, heightDp = 844, name = "书架 · Clean")
 @Composable
 private fun ShelfScreenPreview() {
     BookVoiceTheme(darkTheme = false, dynamicColor = false) {
-        ShelfContent(
-            books = previewBooks,
-            importTask = null,
-            gridState = rememberLazyGridState(),
-            topBarState = rememberTopAppBarState(),
-            onOpen = { _, _ -> },
-            onLongClick = {},
-            onImport = {},
-            onCancelImport = {},
-            onRetryImport = {},
-            onDismissImport = {},
-            onOpenSettings = {}
-        )
+        ShelfPreviewContent()
     }
+}
+
+@Preview(
+    showBackground = true,
+    widthDp = 390,
+    heightDp = 844,
+    fontScale = 2f,
+    name = "书架 · 200% 字体"
+)
+@Composable
+private fun ShelfScreenLargeFontPreview() {
+    BookVoiceTheme(darkTheme = false, dynamicColor = false) {
+        ShelfPreviewContent()
+    }
+}
+
+@Composable
+private fun ShelfPreviewContent() {
+    ShelfContent(
+        books = previewBooks,
+        importTask = null,
+        gridState = rememberLazyGridState(),
+        topBarState = rememberTopAppBarState(),
+        onOpen = { _, _ -> },
+        onLongClick = {},
+        onImport = {},
+        onCancelImport = {},
+        onRetryImport = {},
+        onDismissImport = {},
+        onOpenSettings = {}
+    )
 }
 
 private val previewBooks = listOf(

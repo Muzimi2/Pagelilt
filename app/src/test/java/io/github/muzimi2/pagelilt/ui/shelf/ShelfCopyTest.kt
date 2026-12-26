@@ -13,6 +13,12 @@ class ShelfCopyTest {
     }
 
     @Test
+    fun importActionFollowsLanguage() {
+        assertEquals("导入", shelfImportActionLabel(AppLanguage.Zh))
+        assertEquals("Import", shelfImportActionLabel(AppLanguage.En))
+    }
+
+    @Test
     fun englishBookCountUsesSingularAndPlural() {
         assertEquals("0 books", shelfBookCountLabel(0, AppLanguage.En))
         assertEquals("1 book", shelfBookCountLabel(1, AppLanguage.En))
