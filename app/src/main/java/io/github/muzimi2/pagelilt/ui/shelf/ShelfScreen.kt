@@ -59,7 +59,8 @@ import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.Hyphens
+import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -251,6 +252,7 @@ private fun ShelfGrid(
 
 @Composable
 private fun ShelfSectionHeader(count: Int) {
+    val language = LocalAppLanguage.current
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -258,13 +260,13 @@ private fun ShelfSectionHeader(count: Int) {
         verticalAlignment = Alignment.CenterVertically
     ) {
         Text(
-            text = "全部书籍",
-            style = MaterialTheme.typography.headlineSmall,
-            fontWeight = FontWeight.SemiBold
+            text = shelfSectionTitle(language),
+            style = MaterialTheme.typography.titleMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
         )
         Spacer(Modifier.weight(1f))
         Text(
-            text = "$count 本",
+            text = shelfBookCountLabel(count, language),
             style = MaterialTheme.typography.labelMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
@@ -332,8 +334,11 @@ private fun BookTile(
         Spacer(Modifier.height(8.dp))
         Text(
             text = book.title,
-            style = MaterialTheme.typography.titleMedium,
-            maxLines = 1,
+            style = MaterialTheme.typography.titleMedium.copy(
+                lineBreak = LineBreak.Heading,
+                hyphens = Hyphens.Auto
+            ),
+            maxLines = 2,
             overflow = TextOverflow.Ellipsis
         )
         Spacer(Modifier.height(2.dp))
@@ -341,7 +346,7 @@ private fun BookTile(
             text = "$author · $progress",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-            maxLines = 1,
+            maxLines = 2,
             overflow = TextOverflow.Ellipsis
         )
     }

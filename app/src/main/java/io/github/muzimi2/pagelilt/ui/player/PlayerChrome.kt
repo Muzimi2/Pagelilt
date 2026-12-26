@@ -8,6 +8,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -29,6 +30,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -65,16 +67,24 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import io.github.muzimi2.pagelilt.ui.components.CoverCache
+import io.github.muzimi2.pagelilt.ui.components.BookmarkGlyph
+import io.github.muzimi2.pagelilt.ui.components.compactChromeBadgeScale
+import io.github.muzimi2.pagelilt.ui.components.compactChromeShowsCloseAction
+import io.github.muzimi2.pagelilt.ui.components.compactChromeShowsSecondary
+import io.github.muzimi2.pagelilt.ui.components.compactChromeUsesIconActions
 import io.github.muzimi2.pagelilt.ui.components.rememberCoverBitmap
 import io.github.muzimi2.pagelilt.ui.nav.playerSheetPageTransform
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.Hyphens
+import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import io.github.muzimi2.pagelilt.data.db.Book
 import io.github.muzimi2.pagelilt.ui.components.FileImage
 import io.github.muzimi2.pagelilt.ui.theme.BookVoiceDesign
@@ -184,96 +194,132 @@ internal fun PlayerTopBar(
 ) {
     val colors = MaterialTheme.colorScheme
     val height = BookVoiceDesign.reading.topChromeHeight
+    val fontScale = LocalDensity.current.fontScale
+    val actionTint = colors.onSurfaceVariant
 
-    Row(
+    BoxWithConstraints(
         modifier = Modifier
             .fillMaxWidth()
             .height(height)
-            .padding(horizontal = 4.dp),
-        verticalAlignment = Alignment.CenterVertically
     ) {
-        IconButton(onClick = onBack) {
-            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "返回")
-        }
-
-        Spacer(Modifier.weight(1f))
-
-        TextButton(
-            onClick = onOpenChapters,
+        val compact = compactChromeUsesIconActions(fontScale, maxWidth.value)
+        val showClose = !compact || compactChromeShowsCloseAction(maxWidth.value)
+        Row(
             modifier = Modifier
-                .height(height)
-                .semantics { contentDescription = "目录" },
-            contentPadding = PaddingValues(horizontal = 8.dp),
-            colors = ButtonDefaults.textButtonColors(
-                contentColor = colors.onSurfaceVariant
-            )
+                .fillMaxSize()
+                .padding(horizontal = if (compact) 0.dp else 4.dp),
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            Text("目录", style = MaterialTheme.typography.labelLarge)
-        }
+            IconButton(onClick = onBack) {
+                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "返回")
+            }
 
-        TextButton(
-            onClick = onOpenBookmarks,
-            modifier = Modifier
-                .height(height)
-                .semantics { contentDescription = "书签" },
-            contentPadding = PaddingValues(horizontal = 8.dp),
-            colors = ButtonDefaults.textButtonColors(
-                contentColor = colors.onSurfaceVariant
-            )
-        ) {
-            Text("书签", style = MaterialTheme.typography.labelLarge)
-        }
+            Spacer(Modifier.weight(1f))
 
-        IconButton(
-            onClick = { onTapToReadChange(!tapToRead) },
-            modifier = Modifier.size(40.dp)
-        ) {
-            Icon(
-                imageVector = TapToReadIcon,
-                contentDescription = if (tapToRead) "关闭点读" else "开启点读",
-                tint = if (tapToRead) {
-                    colors.primary
-                } else {
-                    colors.onSurfaceVariant.copy(alpha = 0.55f)
+            if (compact) {
+                IconButton(
+                    onClick = onOpenChapters,
+                    modifier = Modifier.semantics { contentDescription = "目录" }
+                ) {
+                    Icon(
+                        Icons.AutoMirrored.Filled.List,
+                        contentDescription = null,
+                        tint = actionTint
+                    )
                 }
-            )
-        }
+                IconButton(
+                    onClick = onOpenBookmarks,
+                    modifier = Modifier.semantics { contentDescription = "书签" }
+                ) {
+                    Icon(BookmarkGlyph, contentDescription = null, tint = actionTint)
+                }
+            } else {
+                TextButton(
+                    onClick = onOpenChapters,
+                    modifier = Modifier
+                        .height(height)
+                        .semantics { contentDescription = "目录" },
+                    contentPadding = PaddingValues(horizontal = 8.dp),
+                    colors = ButtonDefaults.textButtonColors(contentColor = actionTint)
+                ) {
+                    Text("目录", style = MaterialTheme.typography.labelLarge)
+                }
 
-        Box {
-            TextButton(
-                onClick = onOpenReadingSettings,
-                modifier = Modifier
-                    .height(height)
-                    .semantics { contentDescription = "阅读设置" },
-                contentPadding = PaddingValues(horizontal = 8.dp),
-                colors = ButtonDefaults.textButtonColors(
-                    contentColor = colors.onSurfaceVariant
-                )
+                TextButton(
+                    onClick = onOpenBookmarks,
+                    modifier = Modifier
+                        .height(height)
+                        .semantics { contentDescription = "书签" },
+                    contentPadding = PaddingValues(horizontal = 8.dp),
+                    colors = ButtonDefaults.textButtonColors(contentColor = actionTint)
+                ) {
+                    Text("书签", style = MaterialTheme.typography.labelLarge)
+                }
+            }
+
+            IconButton(
+                onClick = { onTapToReadChange(!tapToRead) },
+                modifier = Modifier.size(BookVoiceDesign.tokens.touchTargetMin)
             ) {
-                Text("Aa", style = MaterialTheme.typography.labelLarge)
+                Icon(
+                    imageVector = TapToReadIcon,
+                    contentDescription = if (tapToRead) "关闭点读" else "开启点读",
+                    tint = if (tapToRead) colors.primary else actionTint
+                )
             }
-        }
 
-        Box {
-            IconButton(onClick = onOpenMenu) {
-                Icon(Icons.Filled.MoreVert, contentDescription = "更多")
+            if (compact) {
+                TextButton(
+                    onClick = onOpenReadingSettings,
+                    modifier = Modifier
+                        .size(height)
+                        .semantics { contentDescription = "阅读设置" },
+                    contentPadding = PaddingValues(0.dp),
+                    colors = ButtonDefaults.textButtonColors(contentColor = actionTint)
+                ) {
+                    Text(
+                        "Aa",
+                        style = MaterialTheme.typography.labelLarge,
+                        maxLines = 1,
+                        softWrap = false
+                    )
+                }
+            } else {
+                TextButton(
+                    onClick = onOpenReadingSettings,
+                    modifier = Modifier
+                        .height(height)
+                        .semantics { contentDescription = "阅读设置" },
+                    contentPadding = PaddingValues(horizontal = 8.dp),
+                    colors = ButtonDefaults.textButtonColors(contentColor = actionTint)
+                ) {
+                    Text("Aa", style = MaterialTheme.typography.labelLarge)
+                }
             }
-            menu()
-        }
 
-        Box(
-            modifier = Modifier
-                .size(height)
-                .clip(CircleShape)
-                .clickable(role = Role.Button, onClick = onClose)
-                .semantics { contentDescription = "收起控制栏" },
-            contentAlignment = Alignment.Center
-        ) {
-            Text(
-                "✕",
-                style = MaterialTheme.typography.titleMedium,
-                color = colors.onSurfaceVariant
-            )
+            Box {
+                IconButton(onClick = onOpenMenu) {
+                    Icon(Icons.Filled.MoreVert, contentDescription = "更多")
+                }
+                menu()
+            }
+
+            if (showClose) {
+                Box(
+                    modifier = Modifier
+                        .size(height)
+                        .clip(CircleShape)
+                        .clickable(role = Role.Button, onClick = onClose)
+                        .semantics { contentDescription = "收起控制栏" },
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        "✕",
+                        style = MaterialTheme.typography.titleMedium,
+                        color = actionTint
+                    )
+                }
+            }
         }
     }
 }
@@ -295,6 +341,12 @@ internal fun CollapsedChapterRow(
     val height = BookVoiceDesign.reading.topChromeHeight
     val tokens = BookVoiceDesign.tokens
     val density = LocalDensity.current
+    val badgeBase = MaterialTheme.typography.labelSmall
+    val badgeScale = compactChromeBadgeScale(density.fontScale)
+    val badgeStyle = badgeBase.copy(
+        fontSize = (badgeBase.fontSize.value * badgeScale).sp,
+        lineHeight = (badgeBase.lineHeight.value * badgeScale).sp
+    )
     val path = coverPath?.takeIf { it.isNotBlank() }
     val hasCover = path != null && CoverCache.fileExists(path)
     // 和书架 / 胶囊共用同一份缓存，卡片变形飞到这里时像素完全一致。
@@ -332,8 +384,10 @@ internal fun CollapsedChapterRow(
             } else if (!hasCover) {
                 Text(
                     text = coverFormat.uppercase(),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    style = badgeStyle,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    softWrap = false
                 )
             }
         }
@@ -420,7 +474,10 @@ internal fun PlayerBookHeader(
         Column(Modifier.weight(1f)) {
             Text(
                 text = book.title,
-                style = MaterialTheme.typography.titleLarge,
+                style = MaterialTheme.typography.titleLarge.copy(
+                    lineBreak = LineBreak.Heading,
+                    hyphens = Hyphens.Auto
+                ),
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis
             )
@@ -469,6 +526,7 @@ internal fun PlayerMiniBar(
     val tokens = BookVoiceDesign.tokens
     val colors = MaterialTheme.colorScheme
     val reading = tokens.reading
+    val showSecondary = compactChromeShowsSecondary(LocalDensity.current.fontScale)
 
     Surface(
         modifier = modifier
@@ -507,22 +565,25 @@ internal fun PlayerMiniBar(
                         Text(
                             text = book?.title ?: "正在播放",
                             style = MaterialTheme.typography.titleSmall,
+                            color = colors.onSurface,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
-                        Text(
-                            text = buildString {
-                                append(chapterTitle.ifBlank { "正文" })
-                                if (state.elapsed.isNotBlank()) {
-                                    append(" · ")
-                                    append(state.elapsed)
-                                }
-                            },
-                            style = MaterialTheme.typography.labelSmall,
-                            color = colors.onSurfaceVariant,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
+                        if (showSecondary) {
+                            Text(
+                                text = buildString {
+                                    append(chapterTitle.ifBlank { "正文" })
+                                    if (state.elapsed.isNotBlank()) {
+                                        append(" · ")
+                                        append(state.elapsed)
+                                    }
+                                },
+                                style = MaterialTheme.typography.labelSmall,
+                                color = colors.onSurfaceVariant,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
                     }
                 }
 
@@ -627,7 +688,7 @@ private fun MiniPlayButton(state: PlayerChromeState, onClick: () -> Unit) {
                 .size(36.dp)
                 .clip(CircleShape)
                 .background(
-                    if (state.isBuffering) colors.primary.copy(alpha = 0.6f) else colors.primary
+                    colors.primary
                 )
                 .clickable(role = Role.Button, onClick = onClick)
                 .semantics { contentDescription = label },

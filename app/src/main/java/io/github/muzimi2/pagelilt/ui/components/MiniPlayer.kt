@@ -34,9 +34,12 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.muzimi2.pagelilt.data.db.Book
 import io.github.muzimi2.pagelilt.playback.PlayerState
@@ -44,6 +47,7 @@ import io.github.muzimi2.pagelilt.playback.Speech
 import io.github.muzimi2.pagelilt.ui.morph.MorphOrigin
 import io.github.muzimi2.pagelilt.ui.components.CoverCache
 import io.github.muzimi2.pagelilt.ui.morph.cornerRadiusPx
+import io.github.muzimi2.pagelilt.ui.onboarding.LocalAppLanguage
 import io.github.muzimi2.pagelilt.ui.player.TransportGlyph
 import io.github.muzimi2.pagelilt.ui.player.TransportGlyphIcon
 import io.github.muzimi2.pagelilt.ui.theme.BookVoiceDesign
@@ -146,6 +150,15 @@ internal fun MiniPlayerContent(
 ) {
     val tokens = BookVoiceDesign.tokens
     val colors = MaterialTheme.colorScheme
+    val fontScale = LocalDensity.current.fontScale
+    val showSecondary = compactChromeShowsSecondary(fontScale)
+    val badgeScale = compactChromeBadgeScale(fontScale)
+    val language = LocalAppLanguage.current
+    val badgeBaseStyle = MaterialTheme.typography.labelSmall
+    val badgeStyle = badgeBaseStyle.copy(
+        fontSize = (badgeBaseStyle.fontSize.value * badgeScale).sp,
+        lineHeight = (badgeBaseStyle.lineHeight.value * badgeScale).sp
+    )
     val currentOpen by rememberUpdatedState(onOpen)
     val currentPullStart by rememberUpdatedState(onPullStart)
     val currentPull by rememberUpdatedState(onPull)
@@ -217,8 +230,10 @@ internal fun MiniPlayerContent(
                         // 确实没有封面才退到格式文字；有封面但还在解码时留中性色块。
                         Text(
                             text = format.uppercase(),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = colors.onSurfaceVariant
+                            style = badgeStyle,
+                            color = colors.onSurfaceVariant,
+                            maxLines = 1,
+                            softWrap = false
                         )
                     }
                 }
@@ -227,18 +242,26 @@ internal fun MiniPlayerContent(
                     Text(
                         text = title,
                         style = MaterialTheme.typography.titleSmall,
+                        color = colors.onSurface,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
-                    Text(
-                        text = chapter,
-                        style = MaterialTheme.typography.labelSmall,
-                        color = colors.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
+                    if (showSecondary) {
+                        Text(
+                            text = chapter,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = colors.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
                 }
-                IconButton(onClick = onToggle) {
+                IconButton(
+                    onClick = onToggle,
+                    modifier = Modifier.semantics {
+                        contentDescription = miniPlayerToggleLabel(isPlaying, language)
+                    }
+                ) {
                     TransportGlyphIcon(
                         glyph = if (isPlaying) TransportGlyph.Pause else TransportGlyph.Play,
                         tint = colors.onSurface,

@@ -4,8 +4,10 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Shape
@@ -33,15 +35,19 @@ fun GlassSurface(
     }
     val colors = MaterialTheme.colorScheme
 
-    Box(
-        modifier = modifier
-            .clip(resolvedShape)
-            .background(colors.surfaceContainerLow.copy(alpha = alpha))
-            .border(
-                width = tokens.glassStrokeWidth,
-                color = colors.onSurface.copy(alpha = tokens.glassStrokeAlpha),
-                shape = resolvedShape
-            ),
-        content = content
-    )
+    // 自绘底板没有 Surface 的 contentColor 推导；必须显式下发 onSurface，
+    // 否则继承根节点的黑色默认值，深色模式里未单独着色的标题会几乎不可见。
+    CompositionLocalProvider(LocalContentColor provides colors.onSurface) {
+        Box(
+            modifier = modifier
+                .clip(resolvedShape)
+                .background(colors.surfaceContainerLow.copy(alpha = alpha))
+                .border(
+                    width = tokens.glassStrokeWidth,
+                    color = colors.onSurface.copy(alpha = tokens.glassStrokeAlpha),
+                    shape = resolvedShape
+                ),
+            content = content
+        )
+    }
 }
